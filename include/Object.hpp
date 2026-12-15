@@ -16,23 +16,36 @@
 #include <vector>
 #include <fstream>
 #include <iostream>
-#include <regex>
 #include <sstream>
 #include <string>
+#include <stdexcept>
 
 class Object
 {
 
 private:
-	std::regex vertexPattern = std::regex(R"(^v\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)\s*$)");
-	std::regex tokenPattern = std::regex(R"(^(\d+)(?:\/(\d*)(?:\/(\d+))?)?$)");
+	size_t lineNumber;
 
 	std::ifstream openFile(std::string const &filename);
-	std::vector<unsigned int> parseFaceLine(const std::string &line);
+	std::runtime_error parseError(const std::string &msg) const;
+
+	float parseFloat(const std::string &token) const;
+	void parseFloats(std::istringstream &iss, std::vector<float> &out,
+					 size_t minCount, size_t maxCount, const std::string &tag);
+	int resolveIndex(const std::string &token, size_t count, const std::string &kind) const;
+	void parseFaceLine(std::istringstream &iss);
 
 public:
-	std::vector<float> vertices;
+	// Raw data, flat arrays as read from the file
+	std::vector<float> vertices;  // x y z
+	std::vector<float> texCoords; // u v
+	std::vector<float> normals;   // x y z
+
+	// Triangulated faces, one entry per triangle corner.
 	std::vector<unsigned int> faces;
+	std::vector<int> faceTexIndices;
+	std::vector<int> faceNormIndices;
+
 	Object();
 	Object(const Object &copy);
 	Object &operator=(const Object &assign);

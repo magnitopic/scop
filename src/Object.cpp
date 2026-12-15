@@ -11,9 +11,10 @@
 /* ************************************************************************** */
 
 #include "../include/Object.hpp"
+#include <cmath>
 
 // Orthodox methods
-Object::Object() {}
+Object::Object() : lineNumber(0) {}
 
 Object::Object(const Object &copy)
 {
@@ -24,6 +25,13 @@ Object &Object::operator=(const Object &assign)
 {
 	if (this != &assign)
 	{
+		lineNumber = assign.lineNumber;
+		vertices = assign.vertices;
+		texCoords = assign.texCoords;
+		normals = assign.normals;
+		faces = assign.faces;
+		faceTexIndices = assign.faceTexIndices;
+		faceNormIndices = assign.faceNormIndices;
 	}
 	return *this;
 }
@@ -41,80 +49,162 @@ std::ifstream Object::openFile(std::string const &filename)
 	return file;
 }
 
-std::vector<unsigned int> Object::parseFaceLine(const std::string &line)
+std::runtime_error Object::parseError(const std::string &msg) const
 {
-	std::vector<unsigned int> indices;
-	std::istringstream iss(line);
-	std::string tag, token;
+	return std::runtime_error("line " + std::to_string(lineNumber) + ": " + msg);
+}
 
-	iss >> tag;
+float Object::parseFloat(const std::string &token) const
+{
+	size_t pos = 0;
+	float value;
+
+	try
+	{
+		value = std::stof(token, &pos);
+	}
+	catch (const std::exception &)
+	{
+		throw parseError("invalid number '" + token + "'");
+	}
+	if (pos != token.size() || !std::isfinite(value))
+		throw parseError("invalid number '" + token + "'");
+	return value;
+}
+
+
+void Object::parseFloats(std::istringstream &iss, std::vector<float> &out,
+						 size_t minCount, size_t maxCount, const std::string &tag)
+{
+	std::vector<float> values;
+	std::string token;
+
+	while (iss >> token)
+		values.push_back(parseFloat(token));
+
+	if (values.size() < minCount)
+		throw parseError("'" + tag + "' needs at least " + std::to_string(minCount) + " values");
+
+	for (size_t i = 0; i < maxCount; ++i)
+		out.push_back(i < values.size() ? values[i] : 0.0f);
+}
+
+// Turns an OBJ index (1-based, or negative = relative to the elements read so
+// far) into a 0-based index, and checks it points to an existing element.
+int Object::resolveIndex(const std::string &token, size_t count, const std::string &kind) const
+{
+	size_t pos = 0;
+	long index;
+
+	try
+	{
+		index = std::stol(token, &pos);
+	}
+	catch (const std::exception &)
+	{
+		throw parseError("invalid " + kind + " index '" + token + "'");
+	}
+	if (pos != token.size())
+		throw parseError("invalid " + kind + " index '" + token + "'");
+	if (index == 0)
+		throw parseError(kind + " index 0 is not valid (OBJ indices start at 1)");
+
+	long resolved = index > 0 ? index - 1 : static_cast<long>(count) + index;
+
+	if (resolved < 0 || resolved >= static_cast<long>(count))
+		throw parseError(kind + " index " + token + " out of range (" + std::to_string(count) + " defined so far)");
+	return static_cast<int>(resolved);
+}
+
+// Parses "f" corners in any of the forms v, v/vt, v//vn, v/vt/vn
+// and triangulates the polygon as a fan.
+void Object::parseFaceLine(std::istringstream &iss)
+{
+	std::vector<unsigned int> posIdx;
+	std::vector<int> texIdx;
+	std::vector<int> normIdx;
+	std::string token;
 
 	while (iss >> token)
 	{
-		std::smatch match;
-
-		if (std::regex_match(token, match, tokenPattern))
+		// Split the corner on '/'
+		std::vector<std::string> parts;
+		size_t start = 0;
+		size_t slash;
+		while ((slash = token.find('/', start)) != std::string::npos)
 		{
-			unsigned int index = std::stoul(match[1]);
-			indices.push_back(index - 1);
+			parts.push_back(token.substr(start, slash - start));
+			start = slash + 1;
 		}
+		parts.push_back(token.substr(start));
+
+		if (parts.size() > 3 || parts[0].empty())
+			throw parseError("invalid face corner '" + token + "'");
+
+		posIdx.push_back(resolveIndex(parts[0], vertices.size() / 3, "vertex"));
+		texIdx.push_back(parts.size() > 1 && !parts[1].empty()
+							 ? resolveIndex(parts[1], texCoords.size() / 2, "texture coordinate")
+							 : -1);
+		normIdx.push_back(parts.size() > 2 && !parts[2].empty()
+							  ? resolveIndex(parts[2], normals.size() / 3, "normal")
+							  : -1);
 	}
 
-	std::vector<unsigned int> triangles;
-
-	if (indices.size() < 3)
-		return triangles;
+	if (posIdx.size() < 3)
+		throw parseError("face needs at least 3 vertices");
 
 	// Triangle fan triangulation
-	for (size_t i = 1; i + 1 < indices.size(); ++i)
+	for (size_t i = 1; i + 1 < posIdx.size(); ++i)
 	{
-		triangles.push_back(indices[0]);
-		triangles.push_back(indices[i]);
-		triangles.push_back(indices[i + 1]);
+		const size_t corners[3] = {0, i, i + 1};
+		for (size_t c = 0; c < 3; ++c)
+		{
+			faces.push_back(posIdx[corners[c]]);
+			faceTexIndices.push_back(texIdx[corners[c]]);
+			faceNormIndices.push_back(normIdx[corners[c]]);
+		}
 	}
-
-	return triangles;
 }
-
 
 void Object::parser(std::string const &filename)
 {
 	std::ifstream file = this->openFile(filename);
-
 	std::string line;
 
+	lineNumber = 0;
 	while (std::getline(file, line))
 	{
-		std::smatch match;
+		++lineNumber;
 
-		// Checking for vertex lines
-		if (std::regex_match(line, match, vertexPattern))
-		{
-			float x = std::stof(match[1]);
-			float y = std::stof(match[2]);
-			float z = std::stof(match[3]);
-			vertices.push_back(x);
-			vertices.push_back(y);
-			vertices.push_back(z);
-		}
-		else
-		{
-			// Checking for face lines
-			if (line.rfind("f ", 0) == 0)
-			{
-				std::vector<unsigned int> face = parseFaceLine(line);
-				for (const auto &fv : face)
-					faces.push_back(fv);
-			}
-		}
+		// Handle CRLF line endings
+		if (!line.empty() && line[line.size() - 1] == '\r')
+			line.erase(line.size() - 1);
+
+		std::istringstream iss(line);
+		std::string tag;
+
+		// Blank lines and comments
+		if (!(iss >> tag) || tag[0] == '#')
+			continue;
+
+		if (tag == "v")
+			parseFloats(iss, vertices, 3, 3, tag);
+		else if (tag == "vt")
+			parseFloats(iss, texCoords, 1, 2, tag); 
+		else if (tag == "vn")
+			parseFloats(iss, normals, 3, 3, tag);
+		else if (tag == "f")
+			parseFaceLine(iss);
+		// Other tags are ignored
 	}
 
 	if (vertices.empty())
-	{
 		throw std::runtime_error("Invalid .obj file: No vertices found");
-	}
 
-	std::cout << "Parsed " << vertices.size() << " vertices and " << faces.size() << " faces." << std::endl;
+	std::cout << "Parsed " << vertices.size() / 3 << " vertices, "
+			  << texCoords.size() / 2 << " texture coordinates, "
+			  << normals.size() / 3 << " normals and "
+			  << faces.size() / 3 << " triangles." << std::endl;
 
 	file.close();
 }
