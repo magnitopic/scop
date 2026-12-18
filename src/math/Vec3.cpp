@@ -43,9 +43,9 @@ Vec3 Vec3::operator-(const Vec3 &other) const
 	return Vec3(x - other.x, y - other.y, z - other.z);
 }
 
-Vec3 Vec3::operator*(const Vec3 &other) const
+Vec3 Vec3::operator*(const float other) const
 {
-	return this->cross(other);
+	return Vec3(x * other, y * other, z * other);
 }
 
 float Vec3::dot(const Vec3 &other) const

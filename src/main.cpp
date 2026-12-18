@@ -10,7 +10,6 @@
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../include/scop.hpp"
 #include "../include/Object.hpp"
 #include "../include/Shader.hpp"
 #include <glad/glad.h>
@@ -33,16 +32,16 @@ static int loadModel(const Object &obj)
 	GLFWwindow *window = glfwCreateWindow(800, 600, "scop", NULL, NULL);
 	if (window == NULL)
 	{
-		std::cout << "Failed to create GLFW window" << std::endl;
+		std::cerr << "Failed to create GLFW window" << std::endl;
 		glfwTerminate();
-		return -1;
+		return 1;
 	}
 	glfwMakeContextCurrent(window);
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
 	{
-		std::cout << "Failed to initialize GLAD" << std::endl;
-		return -1;
+		std::cerr << "Failed to initialize GLAD" << std::endl;
+		return 1;
 	}
 
 	// On Retina screens the framebuffer is bigger than the window
