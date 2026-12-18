@@ -12,9 +12,10 @@
 
 #include "../include/Object.hpp"
 #include <cmath>
+#include <algorithm>
 
 // Orthodox methods
-Object::Object() : lineNumber(0) {}
+Object::Object() : lineNumber(0), size(1.0f) {}
 
 Object::Object(const Object &copy)
 {
@@ -32,6 +33,8 @@ Object &Object::operator=(const Object &assign)
 		faces = assign.faces;
 		faceTexIndices = assign.faceTexIndices;
 		faceNormIndices = assign.faceNormIndices;
+		center = assign.center;
+		size = assign.size;
 	}
 	return *this;
 }
@@ -207,4 +210,22 @@ void Object::parser(std::string const &filename)
 			  << faces.size() / 3 << " triangles." << std::endl;
 
 	file.close();
+	computeBounds();
+}
+
+void Object::computeBounds()
+{
+	// start from the first vertex
+	Vec3 min(vertices[0], vertices[1], vertices[2]);
+	Vec3 max = min;
+	for (size_t i = 3; i < vertices.size(); i += 3)
+	{
+		min.x = std::min(min.x, vertices[i]);     max.x = std::max(max.x, vertices[i]);
+		min.y = std::min(min.y, vertices[i + 1]); max.y = std::max(max.y, vertices[i + 1]);
+		min.z = std::min(min.z, vertices[i + 2]); max.z = std::max(max.z, vertices[i + 2]);
+	}
+	center = (min + max) * 0.5f;
+	Vec3 ext = max - min;
+	size = std::max(ext.x, std::max(ext.y, ext.z));
+	if (size == 0.0f) size = 1.0f;
 }

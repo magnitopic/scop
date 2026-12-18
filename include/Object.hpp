@@ -19,6 +19,8 @@
 #include <sstream>
 #include <string>
 #include <stdexcept>
+#include "Vec3.hpp"
+
 
 class Object
 {
@@ -51,7 +53,12 @@ public:
 	Object &operator=(const Object &assign);
 	~Object();
 
+	Vec3 center;
+	float size;
+
 	void parser(std::string const &filename);
+	void computeBounds();
+
 };
 
 #endif

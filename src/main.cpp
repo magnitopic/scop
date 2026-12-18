@@ -20,6 +20,13 @@
 
 static int loadModel(const Object &obj)
 {
+	float rotX = 0.0f;
+	float rotY = 0.0f;
+	float rotZ = 0.0f;
+	float spinSpeed = -1.0f; // radians per second
+	float scale = 2.0f / obj.size;
+	Vec3 offset(0.0f, 0.0f, 0.0f);
+
 	glfwInit();
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
@@ -84,13 +91,27 @@ static int loadModel(const Object &obj)
 	// VAOs requires a call to glBindVertexArray anyways so we generally don't unbind VAOs (nor VBOs) when it's not directly necessary.
 	glBindVertexArray(0);
 
-	Mat4 model = Mat4::identity();
 	Mat4 view = Mat4::lookAt(Vec3(0.0f, 0.0f, 5.0f), Vec3(0.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
 	Mat4 projection = Mat4::perspective(0.785f, static_cast<float>(width) / height, 0.1f, 100.0f);
 
+	float last = glfwGetTime();
 	while (!glfwWindowShouldClose(window))
 	{
+		float now = glfwGetTime();
+		float delta = now - last;
+		last = now;
+
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+		rotY += spinSpeed * delta;
+		rotY = std::fmod(rotY, 2.0f * M_PI);
+
+		// Rebuilt every frame because the angles change.
+		// Applied right to left: center at origin -> scale -> rotate -> move
+		Mat4 model = Mat4::translate(offset)
+				* Mat4::rotateX(rotX) * Mat4::rotateY(rotY) * Mat4::rotateZ(rotZ)
+				* Mat4::scale(Vec3(scale, scale, scale))
+				* Mat4::translate(obj.center * -1.0f);
 
 		shader.use();
 		shader.setMat4("model", model);
