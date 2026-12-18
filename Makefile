@@ -3,9 +3,10 @@ NAME			=	scop
 
 SCOP_SRC		=	src/main.cpp \
 					src/Object.cpp \
+					src/aux/Shader.cpp \
+					src/glad.c \
 					src/math/Vec3.cpp \
-					src/math/Mat4.cpp \
-					src/aux/loadShaderSource.cpp
+					src/math/Mat4.cpp
 
 OBJS			=	$(SCOP_SRC:.cpp=.o)
 OBJS			:=	$(OBJS:.c=.o)

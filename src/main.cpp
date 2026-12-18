@@ -12,13 +12,14 @@
 
 #include "../include/scop.hpp"
 #include "../include/Object.hpp"
+#include "../include/Shader.hpp"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
 #include <string>
 #include <cmath>
 
-static int loadModel(const Object& obj)
+static int loadModel(const Object &obj)
 {
 	glfwInit();
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -44,38 +45,16 @@ static int loadModel(const Object& obj)
 		return -1;
 	}
 
-	glViewport(0, 0, 800, 600);
+	// On Retina screens the framebuffer is bigger than the window
+	int width, height;
+	glfwGetFramebufferSize(window, &width, &height);
+	glViewport(0, 0, width, height);
+	glEnable(GL_DEPTH_TEST);
 	glClearColor(0.07f, 0.13f, 0.17f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT);
 	glfwSwapBuffers(window);
 
-	// Create the vertex shader
-	std::string vertexShaderSource = loadShaderSource("src/shaders/basic.vert");
-	const char *vertexShaderSourceCStr = vertexShaderSource.c_str();
-	unsigned int vertexShader;
-	vertexShader = glCreateShader(GL_VERTEX_SHADER);
-	glShaderSource(vertexShader, 1, &vertexShaderSourceCStr, NULL);
-	glCompileShader(vertexShader);
-
-	// Create the fragment shader
-	std::string fragmentShaderSource = loadShaderSource("src/shaders/basic.frag");
-	const char *fragmentShaderSourceCStr = fragmentShaderSource.c_str();
-	unsigned int fragmentShader;
-	fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-	glShaderSource(fragmentShader, 1, &fragmentShaderSourceCStr, NULL);
-	glCompileShader(fragmentShader);
-
-	// Create the shader program and link the shaders
-	unsigned int shaderProgram;
-	shaderProgram = glCreateProgram();
-	glAttachShader(shaderProgram, vertexShader);
-	glAttachShader(shaderProgram, fragmentShader);
-	glLinkProgram(shaderProgram);
-
-	glUseProgram(shaderProgram);
-
-	glDeleteShader(vertexShader);
-	glDeleteShader(fragmentShader);
+	Shader shader = Shader("src/shaders/basic.vert", "src/shaders/basic.frag");
 
 	// -- Using VAO (Vertex Array Object) --
 
@@ -93,32 +72,38 @@ static int loadModel(const Object& obj)
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, obj.faces.size() * sizeof(unsigned int), obj.faces.data(), GL_STATIC_DRAW);
 
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void *)0);
 	glEnableVertexAttribArray(0);
 
 	// note that this is allowed, the call to glVertexAttribPointer registered VBO as the vertex attribute's bound vertex buffer object so afterwards we can safely unbind
-	glBindBuffer(GL_ARRAY_BUFFER, 0); 
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
 
 	// remember: do NOT unbind the EBO while a VAO is active as the bound element buffer object IS stored in the VAO; keep the EBO bound.
-	//glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+	// glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
 
 	// You can unbind the VAO afterwards so other VAO calls won't accidentally modify this VAO, but this rarely happens. Modifying other
 	// VAOs requires a call to glBindVertexArray anyways so we generally don't unbind VAOs (nor VBOs) when it's not directly necessary.
 	glBindVertexArray(0);
 
+	Mat4 model = Mat4::identity();
+	Mat4 view = Mat4::lookAt(Vec3(0.0f, 0.0f, 5.0f), Vec3(0.0f, 0.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
+	Mat4 projection = Mat4::perspective(0.785f, static_cast<float>(width) / height, 0.1f, 100.0f);
+
 	while (!glfwWindowShouldClose(window))
 	{
-		glClear(GL_COLOR_BUFFER_BIT);
+		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		glUseProgram(shaderProgram);
+		shader.use();
+		shader.setMat4("model", model);
+		shader.setMat4("view", view);
+		shader.setMat4("projection", projection);
 		glBindVertexArray(VAO);
 
 		glDrawElements(
 			GL_TRIANGLES,
 			obj.faces.size(),
 			GL_UNSIGNED_INT,
-			nullptr
-		);
+			nullptr);
 
 		glfwSwapBuffers(window);
 		glfwPollEvents();
@@ -126,7 +111,8 @@ static int loadModel(const Object& obj)
 
 	glDeleteVertexArrays(1, &VAO);
 	glDeleteBuffers(1, &VBO);
-	glDeleteProgram(shaderProgram);
+	glDeleteBuffers(1, &EBO);
+	glDeleteProgram(shader.ID);
 
 	glfwDestroyWindow(window);
 	glfwTerminate();

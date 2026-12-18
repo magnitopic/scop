@@ -53,6 +53,4 @@ private:
 	
 };
 
-std::string loadShaderSource(const std::string& path);
-
 #endif
