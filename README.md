@@ -1,13 +1,12 @@
-_This project has been created as part
-of the 42 curriculum by **alaparic**_
+_This project has been created as part of the 42 curriculum by **alaparic**_
 
 # scop
-
-<img width="1920" height="1080" alt="42spin" src="https://github.com/user-attachments/assets/a20718ac-420b-4e4a-82cd-a578c1b4510e" />
 
 ## Description
 
 Computer graphics project that loads and renders a 3D _.obj_ model in an OpenGL window.
+
+<img width="1920" height="1080" alt="42spin" src="https://github.com/user-attachments/assets/a20718ac-420b-4e4a-82cd-a578c1b4510e" />
 
 ## Dependencies used
 
@@ -18,6 +17,26 @@ Computer graphics project that loads and renders a 3D _.obj_ model in an OpenGL 
 
 ## Instructions
 
+If GLFW is not already installed on your system follow these steps:
+
+### Linux
+
+```bash
+python3 -m pip install --user glad
+python3 -m glad --generator=c --spec=gl --profile=core --api="gl=3.3" --extensions="" --out-path=/tmp/glad_out
+cp /tmp/glad_out/include/glad/glad.h include/glad/glad.h
+cp /tmp/glad_out/include/KHR/khrplatform.h include/KHR/khrplatform.h
+cp /tmp/glad_out/src/glad.c src/glad.c
+```
+
+### MacOS
+
+```bash
+brew install glfw
+```
+
+---
+
 Compile the project:
 
 ```bash
@@ -25,6 +44,7 @@ make
 ```
 
 Run the program.
+
 It takes the path to the _.obj_ file as first argument and optionally the texture file path as second argument.
 
 ```bash
