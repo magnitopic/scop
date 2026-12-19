@@ -12,6 +12,7 @@
 
 #include "../include/Object.hpp"
 #include "../include/Shader.hpp"
+#include "../include/Controls.hpp"
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
@@ -20,12 +21,8 @@
 
 static int loadModel(const Object &obj)
 {
-	float rotX = 0.0f;
-	float rotY = 0.0f;
-	float rotZ = 0.0f;
-	float spinSpeed = -1.0f; // radians per second
 	float scale = 2.0f / obj.size;
-	Vec3 offset(0.0f, 0.0f, 0.0f);
+	Controls controls;
 
 	glfwInit();
 	glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -44,6 +41,8 @@ static int loadModel(const Object &obj)
 		return 1;
 	}
 	glfwMakeContextCurrent(window);
+	controls.attach(window);
+	Controls::printHelp();
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress))
 	{
@@ -103,13 +102,12 @@ static int loadModel(const Object &obj)
 
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-		rotY += spinSpeed * delta;
-		rotY = std::fmod(rotY, 2.0f * M_PI);
+		controls.update(window, delta);
 
 		// Rebuilt every frame because the angles change.
 		// Applied right to left: center at origin -> scale -> rotate -> move
-		Mat4 model = Mat4::translate(offset)
-				* Mat4::rotateX(rotX) * Mat4::rotateY(rotY) * Mat4::rotateZ(rotZ)
+		Mat4 model = Mat4::translate(controls.offset)
+				* Mat4::rotateX(controls.rotation.x) * Mat4::rotateY(controls.rotation.y) * Mat4::rotateZ(controls.rotation.z)
 				* Mat4::scale(Vec3(scale, scale, scale))
 				* Mat4::translate(obj.center * -1.0f);
 
