@@ -1,50 +1,51 @@
+_This project has been created as part
+of the 42 curriculum by **alaparic**_
+
 # scop
 
-Graphical project for rendering 3D objects using OpenGL.
+<img width="1920" height="1080" alt="42spin" src="https://github.com/user-attachments/assets/a20718ac-420b-4e4a-82cd-a578c1b4510e" />
 
-## Dependencies
+## Description
+
+Computer graphics project that loads and renders a 3D _.obj_ model in an OpenGL window.
+
+## Dependencies used
 
 - GLFW 3 — window and input
-- GLAD — OpenGL function loader (bundled in `src/glad.c` and `include/glad/`)
+- GLAD — OpenGL function loader (`src/glad.c` & `include/glad/glad.h`)
+- KHR platform header (`include/KHR/khrplatform.h`)
 - OpenGL 3.3 core profile driver
 
-## Linux setup
+## Instructions
 
-### 1. Install GLFW and OpenGL system packages
-
-```bash
-sudo apt-get install libglfw3-dev libgl-dev
-```
-
-### 2. Bundle GLAD
-
-GLAD was generated with the [glad v1 Python generator](https://pypi.org/project/glad/) for OpenGL 3.3 core and committed directly to the repository under `include/glad/`, `include/KHR/`, and `src/glad.c`.
-
-To regenerate them yourself:
-
-```bash
-python3 -m pip install --user glad
-python3 -m glad --generator=c --spec=gl --profile=core --api="gl=3.3" --extensions="" --out-path=/tmp/glad_out
-cp /tmp/glad_out/include/glad/glad.h include/glad/glad.h
-cp /tmp/glad_out/include/KHR/khrplatform.h include/KHR/khrplatform.h
-cp /tmp/glad_out/src/glad.c src/glad.c
-```
-
-### 3. Build
+Compile the project:
 
 ```bash
 make
 ```
 
-## macOS setup (Homebrew)
+Run the program.
+It takes the path to the _.obj_ file as first argument and optionally the texture file path as second argument.
 
 ```bash
-brew install glfw
-make
+./scop models/42.obj
 ```
 
-## Run
+## Resources
 
-```bash
-./scop
-```
+The main resource followed for this project is the wonderful tutorial and explanation in [learnopengl.com](https://learnopengl.com/).
+
+- [learnopengl.com](https://learnopengl.com/) (article/tutorial)
+- [How does OpenGL Work?](https://www.youtube.com/watch?v=Ffi-eKJWwuE&t=438s) (video)
+- [Introduction to shaders: Learn the basics!](https://youtu.be/3mfvZ-mdtZQ?si=kIhIe_5zB72jW1Px) (video)
+- [Learn OpenGL tutorial series](https://youtube.com/playlist?list=PLPaoO-vpZnumdcb4tZc4x5Q-v7CkrQ6M-&si=AvHLDZzSFY0PPfgp) (video)
+
+### AI use
+
+AI was used to develop some aspects of the project:
+
+- Understanding and explanations of specific concepts: shaders & graphics pipeline
+- Overview and remaining missing implementation aspects, kept track of what was missing and helped decide what needed to be developed first in order to speed up development
+- Bug fixes and code quality suggestions
+
+## Gallery

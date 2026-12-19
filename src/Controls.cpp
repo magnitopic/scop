@@ -177,7 +177,6 @@ void Controls::charCallback(GLFWwindow *window, unsigned int codepoint)
 		self->spinSpeed *= 1.5f;
 	else if (codepoint == '-' && self->spinSpeed <= -0.00001f)
 		self->spinSpeed /= 1.5f;
-	std::cout << "spinSpeed = " << self->spinSpeed << std::endl;
 }
 
 void Controls::mouseButtonCallback(GLFWwindow *window, int button, int action, int mods)
