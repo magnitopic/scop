@@ -6,14 +6,14 @@
 
 namespace
 {
-	const float MOVE_SPEED = 1.5f;		 // units per second (keyboard)
-	const float ROTATE_SPEED = -1.5f;	 // radians per second (keyboard)
-	const float DRAG_ROTATE = 0.01f;	 // radians per pixel (mouse)
-	const float DRAG_PAN = 0.005f;		 // units per pixel (mouse)
-	const float SCROLL_STEP = 0.25f;	 // units per scroll notch
-	const float MIN_Z = -30.0f;			 // furthest the object can go
-	const float MAX_Z = 3.0f;			 // closest: the camera sits at z = 5
-	const float DEFAULT_SPIN = -1.0f;	 // radians per second
+	const float MOVE_SPEED = 1.5f;	  // units per second (keyboard)
+	const float ROTATE_SPEED = -1.5f; // radians per second (keyboard)
+	const float DRAG_ROTATE = 0.01f;  // radians per pixel (mouse)
+	const float DRAG_PAN = 0.005f;	  // units per pixel (mouse)
+	const float SCROLL_STEP = 0.25f;  // units per scroll notch
+	const float MIN_Z = -30.0f;		  // furthest the object can go
+	const float MAX_Z = 3.0f;		  // closest: the camera sits at z = 5
+	const float DEFAULT_SPIN = -1.0f; // radians per second
 	const float TWO_PI = 6.28318530718f;
 
 	float wrapAngle(float angle)
@@ -173,10 +173,11 @@ void Controls::keyCallback(GLFWwindow *window, int key, int scancode, int action
 void Controls::charCallback(GLFWwindow *window, unsigned int codepoint)
 {
 	Controls *self = get(window);
-	if (codepoint == '+')
+	if (codepoint == '+' && self->spinSpeed >= -970740)
 		self->spinSpeed *= 1.5f;
-	else if (codepoint == '-')
+	else if (codepoint == '-' && self->spinSpeed <= -0.00001f)
 		self->spinSpeed /= 1.5f;
+	std::cout << "spinSpeed = " << self->spinSpeed << std::endl;
 }
 
 void Controls::mouseButtonCallback(GLFWwindow *window, int button, int action, int mods)
