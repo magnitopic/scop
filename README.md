@@ -49,6 +49,7 @@ It takes the path to the _.obj_ file as first argument and optionally the textur
 
 ```bash
 ./scop models/42.obj
+./scop models/gnome.obj models/gnome.bmp
 ```
 
 ## Resources
@@ -69,3 +70,8 @@ AI was used to develop some aspects of the project:
 - Bug fixes and code quality suggestions
 
 ## Gallery
+
+<img width="1920" height="1080" alt="42spin" src="https://github.com/user-attachments/assets/a6b1bfc4-1238-411e-ac3d-32772e49a7d4" />
+
+_torus.obj_
+

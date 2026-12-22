@@ -1,3 +1,15 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   Controls.cpp                                       :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: alaparic <alaparic@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/22 01:14:50 by alaparic          #+#    #+#             */
+/*   Updated: 2026/12/22 01:17:58 by alaparic         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #define GLFW_INCLUDE_NONE // glad must be the only OpenGL header
 #include <GLFW/glfw3.h>
 #include <cmath>
@@ -33,7 +45,7 @@ namespace
 
 // Orthodox methods
 Controls::Controls()
-	: autoSpin(true), spinSpeed(DEFAULT_SPIN),
+	: autoSpin(true), textured(false), spinSpeed(DEFAULT_SPIN),
 	  _rotating(false), _panning(false), _lastX(0.0), _lastY(0.0) {}
 
 Controls::Controls(const Controls &copy)
@@ -48,6 +60,7 @@ Controls &Controls::operator=(const Controls &assign)
 		offset = assign.offset;
 		rotation = assign.rotation;
 		autoSpin = assign.autoSpin;
+		textured = assign.textured;
 		spinSpeed = assign.spinSpeed;
 		_rotating = assign._rotating;
 		_panning = assign._panning;
@@ -89,6 +102,7 @@ void Controls::printHelp()
 			  << "  Left / Right   rotate around Y\n"
 			  << "  Z / X          rotate around Z\n"
 			  << "  Space          pause / resume auto-spin\n"
+			  << "  T              texture on / off\n"
 			  << "  + / -          faster / slower auto-spin\n"
 			  << "  R              reset position and rotation\n"
 			  << "  Left drag      rotate\n"
@@ -163,6 +177,9 @@ void Controls::keyCallback(GLFWwindow *window, int key, int scancode, int action
 		break;
 	case GLFW_KEY_SPACE:
 		self->autoSpin = !self->autoSpin;
+		break;
+	case GLFW_KEY_T:
+		self->textured = !self->textured;
 		break;
 	case GLFW_KEY_R:
 		self->reset();

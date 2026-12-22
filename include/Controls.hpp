@@ -1,3 +1,15 @@
+/* ************************************************************************** */
+/*                                                                            */
+/*                                                        :::      ::::::::   */
+/*   Controls.hpp                                       :+:      :+:    :+:   */
+/*                                                    +:+ +:+         +:+     */
+/*   By: alaparic <alaparic@student.42.fr>          +#+  +:+       +#+        */
+/*                                                +#+#+#+#+#+   +#+           */
+/*   Created: 2026/12/22 01:18:37 by alaparic          #+#    #+#             */
+/*   Updated: 2026/12/22 01:18:38 by alaparic         ###   ########.fr       */
+/*                                                                            */
+/* ************************************************************************** */
+
 #ifndef CONTROLS_HPP_
 #define CONTROLS_HPP_
 
@@ -11,6 +23,7 @@ public:
 	Vec3 offset;   // translation of the object (world units)
 	Vec3 rotation; // rotation angles around X, Y and Z (radians)
 	bool autoSpin;
+	bool textured;
 	float spinSpeed; // radians per second around Y
 
 	Controls();
