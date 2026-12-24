@@ -6,7 +6,7 @@
 /*   By: alaparic <alaparic@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/22 01:14:50 by alaparic          #+#    #+#             */
-/*   Updated: 2026/12/22 01:17:58 by alaparic         ###   ########.fr       */
+/*   Updated: 2026/12/24 12:40:29 by alaparic         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -16,31 +16,28 @@
 #include <iostream>
 #include "../include/Controls.hpp"
 
-namespace
+static const float MOVE_SPEED = 1.5f;	 // keyboard
+static const float ROTATE_SPEED = -1.5f; // keyboard
+static const float DRAG_ROTATE = 0.01f;	 // mouse movement
+static const float DRAG_PAN = 0.005f;	 // mouse movement
+static const float SCROLL_STEP = 0.25f;
+static const float MIN_Z = -30.0f;
+static const float MAX_Z = 3.0f;
+static const float DEFAULT_SPIN = -1.0f;
+static const float TWO_PI = 6.28318530718f;
+
+static float wrapAngle(float angle)
 {
-	const float MOVE_SPEED = 1.5f;	  // units per second (keyboard)
-	const float ROTATE_SPEED = -1.5f; // radians per second (keyboard)
-	const float DRAG_ROTATE = 0.01f;  // radians per pixel (mouse)
-	const float DRAG_PAN = 0.005f;	  // units per pixel (mouse)
-	const float SCROLL_STEP = 0.25f;  // units per scroll notch
-	const float MIN_Z = -30.0f;		  // furthest the object can go
-	const float MAX_Z = 3.0f;		  // closest: the camera sits at z = 5
-	const float DEFAULT_SPIN = -1.0f; // radians per second
-	const float TWO_PI = 6.28318530718f;
+	return std::fmod(angle, TWO_PI);
+}
 
-	float wrapAngle(float angle)
-	{
-		return std::fmod(angle, TWO_PI);
-	}
-
-	float clampZ(float z)
-	{
-		if (z < MIN_Z)
-			return MIN_Z;
-		if (z > MAX_Z)
-			return MAX_Z;
-		return z;
-	}
+static float clampZ(float z)
+{
+	if (z < MIN_Z)
+		return MIN_Z;
+	if (z > MAX_Z)
+		return MAX_Z;
+	return z;
 }
 
 // Orthodox methods

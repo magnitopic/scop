@@ -6,7 +6,7 @@
 /*   By: alaparic <alaparic@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/05 13:05:48 by alaparic          #+#    #+#             */
-/*   Updated: 2026/08/05 14:38:59 by alaparic         ###   ########.fr       */
+/*   Updated: 2026/12/24 12:41:44 by alaparic         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -15,7 +15,7 @@
 #include <algorithm>
 
 // Orthodox methods
-Object::Object() : lineNumber(0), size(1.0f) {}
+Object::Object() : lineNumber(0), hasColor(false), size(1.0f) {}
 
 Object::Object(const Object &copy)
 {
@@ -27,6 +27,10 @@ Object &Object::operator=(const Object &assign)
 	if (this != &assign)
 	{
 		lineNumber = assign.lineNumber;
+		materials = assign.materials;
+		currentColor = assign.currentColor;
+		hasColor = assign.hasColor;
+		faceColors = assign.faceColors;
 		vertices = assign.vertices;
 		texCoords = assign.texCoords;
 		normals = assign.normals;
@@ -74,7 +78,6 @@ float Object::parseFloat(const std::string &token) const
 		throw parseError("invalid number '" + token + "'");
 	return value;
 }
-
 
 void Object::parseFloats(std::istringstream &iss, std::vector<float> &out,
 						 size_t minCount, size_t maxCount, const std::string &tag)
@@ -166,6 +169,53 @@ void Object::parseFaceLine(std::istringstream &iss)
 			faceTexIndices.push_back(texIdx[corners[c]]);
 			faceNormIndices.push_back(normIdx[corners[c]]);
 		}
+		faceColors.push_back(currentColor.x);
+		faceColors.push_back(currentColor.y);
+		faceColors.push_back(currentColor.z);
+		faceColors.push_back(hasColor ? 1.0f : 0.0f);
+	}
+}
+
+namespace
+{
+	std::string restOfLine(std::istringstream &iss)
+	{
+		std::string rest;
+		std::getline(iss >> std::ws, rest);
+		return rest.substr(0, rest.find_last_not_of(" \t\r") + 1);
+	}
+}
+
+void Object::loadMaterials(const std::string &path)
+{
+	std::ifstream file(path.c_str());
+	if (!file.is_open())
+	{
+		std::cerr << "Warning: could not open material file " << path << std::endl;
+		return;
+	}
+
+	std::string line;
+	std::string name;
+	while (std::getline(file, line))
+	{
+		std::istringstream iss(line);
+		std::string tag;
+		if (!(iss >> tag))
+			continue;
+
+		if (tag == "newmtl")
+			name = restOfLine(iss);
+		else if (tag == "Kd" && !name.empty())
+		{
+			Vec3 color;
+			if (iss >> color.x >> color.y >> color.z)
+				materials[name] = Vec3(std::max(0.0f, std::min(color.x, 1.0f)),
+									   std::max(0.0f, std::min(color.y, 1.0f)),
+									   std::max(0.0f, std::min(color.z, 1.0f)));
+			else
+				std::cerr << "Warning: unreadable color for material " << name << std::endl;
+		}
 	}
 }
 
@@ -175,6 +225,9 @@ void Object::parser(std::string const &filename)
 	std::string line;
 
 	lineNumber = 0;
+	hasColor = false;
+	// .mtl paths are relative to the folder of the .obj
+	std::string folder = filename.substr(0, filename.find_last_of('/') + 1);
 	while (std::getline(file, line))
 	{
 		++lineNumber;
@@ -193,11 +246,19 @@ void Object::parser(std::string const &filename)
 		if (tag == "v")
 			parseFloats(iss, vertices, 3, 3, tag);
 		else if (tag == "vt")
-			parseFloats(iss, texCoords, 1, 2, tag); 
+			parseFloats(iss, texCoords, 1, 2, tag);
 		else if (tag == "vn")
 			parseFloats(iss, normals, 3, 3, tag);
 		else if (tag == "f")
 			parseFaceLine(iss);
+		else if (tag == "mtllib")
+			loadMaterials(folder + restOfLine(iss));
+		else if (tag == "usemtl")
+		{
+			std::map<std::string, Vec3>::const_iterator found = materials.find(restOfLine(iss));
+			hasColor = found != materials.end();
+			currentColor = hasColor ? found->second : Vec3();
+		}
 		// Other tags are ignored
 	}
 
@@ -220,12 +281,16 @@ void Object::computeBounds()
 	Vec3 max = min;
 	for (size_t i = 3; i < vertices.size(); i += 3)
 	{
-		min.x = std::min(min.x, vertices[i]);     max.x = std::max(max.x, vertices[i]);
-		min.y = std::min(min.y, vertices[i + 1]); max.y = std::max(max.y, vertices[i + 1]);
-		min.z = std::min(min.z, vertices[i + 2]); max.z = std::max(max.z, vertices[i + 2]);
+		min.x = std::min(min.x, vertices[i]);
+		max.x = std::max(max.x, vertices[i]);
+		min.y = std::min(min.y, vertices[i + 1]);
+		max.y = std::max(max.y, vertices[i + 1]);
+		min.z = std::min(min.z, vertices[i + 2]);
+		max.z = std::max(max.z, vertices[i + 2]);
 	}
 	center = (min + max) * 0.5f;
 	Vec3 ext = max - min;
 	size = std::max(ext.x, std::max(ext.y, ext.z));
-	if (size == 0.0f) size = 1.0f;
+	if (size == 0.0f)
+		size = 1.0f;
 }
