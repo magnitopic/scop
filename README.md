@@ -80,6 +80,6 @@ _gnome.obj_
 
 _cat.obj_
 
-![skull](https://github.com/user-attachments/assets/973dd8b0-f1dd-43bc-992c-425520d43643)
+<img width="1280" height="720" alt="skull_spin" src="https://github.com/user-attachments/assets/42498c9c-4a14-42c6-bcb1-0b1e1e47eb6f" />
 
 _skull.obj_
