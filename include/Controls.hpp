@@ -24,6 +24,7 @@ public:
 	Vec3 rotation; // rotation angles around X, Y and Z (radians)
 	bool autoSpin;
 	bool textured;
+	bool wireframe;
 	float spinSpeed; // radians per second around Y
 
 	Controls();

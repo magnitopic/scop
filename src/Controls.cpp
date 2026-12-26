@@ -42,7 +42,7 @@ static float clampZ(float z)
 
 // Orthodox methods
 Controls::Controls()
-	: autoSpin(true), textured(false), spinSpeed(DEFAULT_SPIN),
+	: autoSpin(true), textured(false), wireframe(false), spinSpeed(DEFAULT_SPIN),
 	  _rotating(false), _panning(false), _lastX(0.0), _lastY(0.0) {}
 
 Controls::Controls(const Controls &copy)
@@ -58,6 +58,7 @@ Controls &Controls::operator=(const Controls &assign)
 		rotation = assign.rotation;
 		autoSpin = assign.autoSpin;
 		textured = assign.textured;
+		wireframe = assign.wireframe;
 		spinSpeed = assign.spinSpeed;
 		_rotating = assign._rotating;
 		_panning = assign._panning;
@@ -100,6 +101,7 @@ void Controls::printHelp()
 			  << "  Z / X          rotate around Z\n"
 			  << "  Space          pause / resume auto-spin\n"
 			  << "  T              texture on / off\n"
+			  << "  P              wireframe on / off\n"
 			  << "  + / -          faster / slower auto-spin\n"
 			  << "  R              reset position and rotation\n"
 			  << "  Left drag      rotate\n"
@@ -174,6 +176,9 @@ void Controls::keyCallback(GLFWwindow *window, int key, int scancode, int action
 		break;
 	case GLFW_KEY_SPACE:
 		self->autoSpin = !self->autoSpin;
+		break;
+	case GLFW_KEY_P:
+		self->wireframe = !self->wireframe;
 		break;
 	case GLFW_KEY_T:
 		self->textured = !self->textured;

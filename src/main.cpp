@@ -73,6 +73,8 @@ static void renderLoop(GLFWwindow *window, const Object &obj, const std::string 
 		shader.setInt("image", 0); // texture unit 0
 		shader.setFloat("textureMix", textureMix);
 		texture.bind();
+		// wireframe mode
+		glPolygonMode(GL_FRONT_AND_BACK, controls.wireframe ? GL_LINE : GL_FILL);
 		mesh.draw();
 
 		glfwSwapBuffers(window);
