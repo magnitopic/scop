@@ -6,7 +6,7 @@ SCOP_SRC		=	src/main.cpp \
 					src/Controls.cpp \
 					src/Mesh.cpp \
 					src/Texture.cpp \
-					src/aux/Shader.cpp \
+					src/Shader.cpp \
 					src/glad.c \
 					src/math/Vec3.cpp \
 					src/math/Mat4.cpp

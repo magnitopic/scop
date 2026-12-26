@@ -6,11 +6,11 @@
 /*   By: alaparic <alaparic@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/16 01:02:10 by alaparic          #+#    #+#             */
-/*   Updated: 2026/12/18 19:08:20 by alaparic         ###   ########.fr       */
+/*   Updated: 2026/12/26 10:53:39 by alaparic         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
-#include "../../include/Shader.hpp"
+#include "../include/Shader.hpp"
 
 Shader::Shader(const char *vertexPath, const char *fragmentPath)
 {
