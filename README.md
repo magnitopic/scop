@@ -49,7 +49,7 @@ It takes the path to the _.obj_ file as first argument and optionally the textur
 
 ```bash
 ./scop models/42.obj
-./scop models/gnome.obj models/gnome.bmp
+./scop models/gnome.obj textures/gnome.bmp
 ```
 
 ## Resources
@@ -68,10 +68,18 @@ AI was used to develop some aspects of the project:
 - Understanding and explanations of specific concepts: shaders & graphics pipeline
 - Overview and remaining missing implementation aspects, kept track of what was missing and helped decide what needed to be developed first in order to speed up development
 - Bug fixes and code quality suggestions
+- Creating the _magnitopic\*.obj_ models
 
 ## Gallery
 
-<img width="1920" height="1080" alt="42spin" src="https://github.com/user-attachments/assets/a6b1bfc4-1238-411e-ac3d-32772e49a7d4" />
+<img width="912" height="744" alt="gnome" src="https://github.com/user-attachments/assets/c674a899-8040-4226-98b8-5008b1bcd041" />
 
-_torus.obj_
+_gnome.obj_
 
+<img width="912" height="744" alt="cat" src="https://github.com/user-attachments/assets/2dafb1c2-c644-4c4a-818a-fcc161bcb1bb" />
+
+_cat.obj_
+
+![skull](https://github.com/user-attachments/assets/973dd8b0-f1dd-43bc-992c-425520d43643)
+
+_skull.obj_
