@@ -6,13 +6,20 @@
 /*   By: alaparic <alaparic@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/08/05 13:05:48 by alaparic          #+#    #+#             */
-/*   Updated: 2026/12/24 12:41:44 by alaparic         ###   ########.fr       */
+/*   Updated: 2026/12/26 01:56:59 by alaparic         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "../include/Object.hpp"
 #include <cmath>
 #include <algorithm>
+
+// A corner of a face flattened to 2D
+struct Point2
+{
+	double x;
+	double y;
+};
 
 // Orthodox methods
 Object::Object() : lineNumber(0), hasColor(false), size(1.0f) {}
@@ -122,8 +129,115 @@ int Object::resolveIndex(const std::string &token, size_t count, const std::stri
 	return static_cast<int>(resolved);
 }
 
+static double area2(const Point2 &a, const Point2 &b, const Point2 &c)
+{
+	return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+static bool samePoint(const Point2 &a, const Point2 &b)
+{
+	return a.x == b.x && a.y == b.y;
+}
+
+// Flattens a face onto the X, Y or Z plane it is most parallel to, keeping it
+// counter-clockwise. Newell's method gives an average normal, so it also works
+// for faces whose corners are not exactly on one plane.
+static std::vector<Point2> flattenFace(const std::vector<float> &vertices,
+									   const std::vector<unsigned int> &face)
+{
+	double n[3] = {0.0, 0.0, 0.0};
+	for (size_t i = 0; i < face.size(); ++i)
+	{
+		const float *a = &vertices[face[i] * 3];
+		const float *b = &vertices[face[(i + 1) % face.size()] * 3];
+		for (int k = 0; k < 3; ++k)
+		{
+			int j = (k + 1) % 3;
+			int l = (k + 2) % 3;
+			n[k] += (static_cast<double>(a[j]) - b[j]) * (static_cast<double>(a[l]) + b[l]);
+		}
+	}
+
+	// Drop the axis where the normal is largest
+	int axis = 0;
+	for (int k = 1; k < 3; ++k)
+		if (std::fabs(n[k]) > std::fabs(n[axis]))
+			axis = k;
+	int u = (axis + 1) % 3;
+	int v = (axis + 2) % 3;
+	if (n[axis] < 0) // seen from behind: swap to stay counter-clockwise
+		std::swap(u, v);
+
+	std::vector<Point2> points;
+	for (size_t i = 0; i < face.size(); ++i)
+	{
+		const float *p = &vertices[face[i] * 3];
+		Point2 point = {p[u], p[v]};
+		points.push_back(point);
+	}
+	return points;
+}
+
+// An "ear" is a convex corner whose triangle contains no other corner
+static bool isEar(const std::vector<Point2> &points, const std::vector<size_t> &left, size_t i)
+{
+	size_t n = left.size();
+	const Point2 &a = points[left[(i + n - 1) % n]];
+	const Point2 &b = points[left[i]];
+	const Point2 &c = points[left[(i + 1) % n]];
+
+	if (area2(a, b, c) <= 0.0) // reflex or flat corner
+		return false;
+	for (size_t j = 0; j < n; ++j)
+	{
+		const Point2 &p = points[left[j]];
+		if (samePoint(p, a) || samePoint(p, b) || samePoint(p, c))
+			continue;
+		if (area2(a, b, p) >= 0.0 && area2(b, c, p) >= 0.0 && area2(c, a, p) >= 0.0)
+			return false;
+	}
+	return true;
+}
+
+// Ear clipping: repeatedly cut off an ear until one triangle is left.
+// Returns three corner numbers (positions within the face) per triangle.
+static std::vector<size_t> triangulate(const std::vector<float> &vertices,
+									   const std::vector<unsigned int> &face)
+{
+	std::vector<Point2> points = flattenFace(vertices, face);
+	std::vector<size_t> left; // corners not clipped yet
+	std::vector<size_t> triangles;
+
+	for (size_t i = 0; i < face.size(); ++i)
+		left.push_back(i);
+
+	while (left.size() > 3)
+	{
+		size_t ear = 0;
+		while (ear < left.size() && !isEar(points, left, ear))
+			++ear;
+		if (ear == left.size()) // broken face (self-intersecting or flat)
+			break;
+
+		size_t n = left.size();
+		triangles.push_back(left[(ear + n - 1) % n]);
+		triangles.push_back(left[ear]);
+		triangles.push_back(left[(ear + 1) % n]);
+		left.erase(left.begin() + ear);
+	}
+
+	// The last triangle, or a fan for whatever a broken face has left
+	for (size_t i = 1; i + 1 < left.size(); ++i)
+	{
+		triangles.push_back(left[0]);
+		triangles.push_back(left[i]);
+		triangles.push_back(left[i + 1]);
+	}
+	return triangles;
+}
+
 // Parses "f" corners in any of the forms v, v/vt, v//vn, v/vt/vn
-// and triangulates the polygon as a fan.
+// and splits the polygon into triangles.
 void Object::parseFaceLine(std::istringstream &iss)
 {
 	std::vector<unsigned int> posIdx;
@@ -159,11 +273,10 @@ void Object::parseFaceLine(std::istringstream &iss)
 	if (posIdx.size() < 3)
 		throw parseError("face needs at least 3 vertices");
 
-	// Triangle fan triangulation
-	for (size_t i = 1; i + 1 < posIdx.size(); ++i)
+	std::vector<size_t> corners = triangulate(vertices, posIdx);
+	for (size_t i = 0; i < corners.size(); i += 3)
 	{
-		const size_t corners[3] = {0, i, i + 1};
-		for (size_t c = 0; c < 3; ++c)
+		for (size_t c = i; c < i + 3; ++c)
 		{
 			faces.push_back(posIdx[corners[c]]);
 			faceTexIndices.push_back(texIdx[corners[c]]);
@@ -176,14 +289,11 @@ void Object::parseFaceLine(std::istringstream &iss)
 	}
 }
 
-namespace
+static std::string restOfLine(std::istringstream &iss)
 {
-	std::string restOfLine(std::istringstream &iss)
-	{
-		std::string rest;
-		std::getline(iss >> std::ws, rest);
-		return rest.substr(0, rest.find_last_not_of(" \t\r") + 1);
-	}
+	std::string rest;
+	std::getline(iss >> std::ws, rest);
+	return rest.substr(0, rest.find_last_not_of(" \t\r") + 1);
 }
 
 void Object::loadMaterials(const std::string &path)
@@ -226,7 +336,6 @@ void Object::parser(std::string const &filename)
 
 	lineNumber = 0;
 	hasColor = false;
-	// .mtl paths are relative to the folder of the .obj
 	std::string folder = filename.substr(0, filename.find_last_of('/') + 1);
 	while (std::getline(file, line))
 	{
